@@ -69,7 +69,7 @@ public class ConsoleUI {
 				                    new SelectionPrompt<string>()
 				                        .Title("What do you want to do?")
 				                        .AddChoices(new[] {
-				                            "show busiest stop","add stop","delete stop", "list stops", "end"
+				                            "show busiest stop","add stop","delete stop", "list stops", "end", "add driver", "delete driver"
 				                        }));
 
                 if(command=="add stop") {
@@ -94,6 +94,19 @@ public class ConsoleUI {
                 } else if(command=="show busiest stop") {
                     var result = Reporter.FindBusiestStop(dataManager.PassengerData);
                     Console.WriteLine("The busiest stop is: "+result.Name);
+                } else if(command=="add driver") {
+                    Console.WriteLine("Type new driver name: ");
+                    string driverName = Console.ReadLine();
+                    dataManager.AddDriver(new Driver(driverName));
+                    Console.WriteLine("Driver has been added.");
+                } else if(command=="delete driver") {
+                    Console.WriteLine("Choose a driver to delete: ");
+                    var selectedDriver = AnsiConsole.Prompt(
+				        new SelectionPrompt<Driver>()
+				            .Title("Select a driver")
+				            .AddChoices(dataManager.Drivers));
+                    dataManager.DeleteDriver(selectedDriver);
+                    Console.WriteLine("Driver has been deleted.");
                 }
 
 
