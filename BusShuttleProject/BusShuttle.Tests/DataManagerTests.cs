@@ -8,6 +8,7 @@ public class DataManagerTests
 
     public DataManagerTests() {
         File.WriteAllText("stops.txt","One"+Environment.NewLine+"Two"+Environment.NewLine+"Three"+Environment.NewLine+"Four"+Environment.NewLine+"Five");
+        File.WriteAllText("drivers.txt", "test driver"+Environment.NewLine);
         dataManager = new DataManager();
     }
 
@@ -17,6 +18,14 @@ public class DataManagerTests
         Assert.Equal(5,dataManager.Stops.Count);
         dataManager.AddStop(new Stop("new stop"));
         Assert.Equal(6,dataManager.Stops.Count);
+    }
+
+    [Fact]
+    public void Test_AddDriver()
+    {
+        Assert.Equal(1,dataManager.Drivers.Count);
+        dataManager.AddDriver(new Driver("new driver"));
+        Assert.Equal(2,dataManager.Drivers.Count);
     }
 
 }
