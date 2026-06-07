@@ -1,81 +1,124 @@
 namespace BusShuttle;
 
-public class DataManager {
+using Spectre.Console;
 
-    FileSaver fileSaver;
 
-    public List<Loop> Loops { get; }
-    public List<Stop> Stops { get; }
-    public List<Driver> Drivers { get; }
-    public List<PassengerData> PassengerData { get; }
+public class ConsoleUI {
+    DataManager dataManager;
 
-    public DataManager() {
+    public ConsoleUI() {
+        dataManager = new DataManager();
+    }
 
-        fileSaver = new FileSaver("passenger-data.txt");
+    public void Show() {
 
-        Loops = new List<Loop>();
-        Loops.Add(new Loop("Red"));
-        Loops.Add(new Loop("Green"));
-        Loops.Add(new Loop("Blue"));
+        var mode = AnsiConsole.Prompt(
+				            new SelectionPrompt<string>()
+				                .Title("Please select mode")
+				                .AddChoices(new[] {
+				                    "driver","manager"
+				                }));
 
-        Stops = new List<Stop>();
-        var stopsFileContent = File.ReadAllLines("stops.txt");
 
-        foreach(var stopName in stopsFileContent) {
-            Stops.Add(new Stop(stopName));
+        if(mode=="driver") {
+
+            var selectedDriver = AnsiConsole.Prompt(
+				            new SelectionPrompt<Driver>()
+				                .Title("Select a driver")
+				                .AddChoices(dataManager.Drivers));
+            Console.WriteLine("Now you are driving as "+selectedDriver.Name);
+
+
+            Loop selectedLoop = AnsiConsole.Prompt(
+				            new SelectionPrompt<Loop>()
+				                .Title("Select a loop")
+				                .AddChoices(dataManager.Loops));
+            Console.WriteLine("You selected "+selectedLoop.Name+" loop!");
+
+            string command;
+
+            do {
+                Stop selectedStop = AnsiConsole.Prompt(
+				            new SelectionPrompt<Stop>()
+				                .Title("Select a stop")
+				                .AddChoices(selectedLoop.Stops));
+                Console.WriteLine("You selected "+selectedStop.Name+" stop!");
+
+                int boarded = AnsiConsole.Prompt(new TextPrompt<int>("Enter number of boarded passengers:"));
+
+                PassengerData data = new PassengerData(boarded, selectedStop, selectedLoop, selectedDriver);
+
+                dataManager.AddNewPassengerData(data);
+
+                command = AnsiConsole.Prompt(
+				                    new SelectionPrompt<string>()
+				                        .Title("What's next?")
+				                        .AddChoices(new[] {
+				                            "continue","end"
+				                        }));
+
+
+            } while(command!="end");
+
+        } else if(mode=="manager") {
+
+            string command;
+            do {
+
+                command = AnsiConsole.Prompt(
+				                    new SelectionPrompt<string>()
+				                        .Title("What do you want to do?")
+				                        .AddChoices(new[] {
+                                            "add driver",
+                                            "remove driver",
+				                            "show busiest stop",
+                                            "add stop",
+                                            "delete stop",
+                                            "list stops",
+                                            "end"
+				                        }));
+
+                if(command=="add driver") {
+                    var newDriverName = AnsiConsole.Prompt(new TextPrompt<string>("Enter new driver name:"));
+                    dataManager.AddDriver(new Driver(newDriverName));
+                } else if(command=="remove driver") {
+                    Driver selectedDriver = AnsiConsole.Prompt(
+                            new SelectionPrompt<Driver>()
+                                .Title("Select a driver to remove")
+                                .AddChoices(dataManager.Drivers));
+                    dataManager.RemoveDriver(selectedDriver);
+                } else if(command=="add stop") {
+                    var newStopName = AnsiConsole.Prompt(new TextPrompt<string>("Enter new stop name:"));
+                    dataManager.AddStop(new Stop(newStopName));
+                } else if(command=="delete stop") {
+                    Stop selectedStop = AnsiConsole.Prompt(
+				            new SelectionPrompt<Stop>()
+				                .Title("Select a stop")
+				                .AddChoices(dataManager.Stops));
+                    dataManager.RemoveStop(selectedStop);
+                } else if(command=="list stops") {
+                    var table = new Table();
+
+                    table.AddColumn("Stop Name");
+
+                    foreach(var stop in dataManager.Stops) {
+                        table.AddRow(stop.Name);
+                    }
+                    AnsiConsole.Write(table);
+
+                } else if(command=="show busiest stop") {
+                    var result = Reporter.FindBusiestStop(dataManager.PassengerData);
+                    Console.WriteLine("The busiest stop is: "+result.Name);
+                }
+
+
+            } while(command!="end");
+
         }
-        
-        Loops[0].Stops.Add(Stops[0]);
-        Loops[0].Stops.Add(Stops[1]);
-        Loops[0].Stops.Add(Stops[2]);
-        Loops[0].Stops.Add(Stops[3]);
-        Loops[0].Stops.Add(Stops[4]);
-
-        Drivers = new List<Driver>();
-        Drivers.Add(new Driver("Huseyin Ergin"));
-        Drivers.Add(new Driver("Jane Doe"));
-
-        PassengerData = new List<PassengerData>();
-
-        if(File.Exists("passenger-data.txt")) {
-            var passengerFileContent = File.ReadAllLines("passenger-data.txt");
-            foreach(var line in passengerFileContent) {
-                var splitted = line.Split(":",StringSplitOptions.RemoveEmptyEntries);
-                var driverName = splitted[0];
-                var driver = new Driver(driverName);
-
-                var loopName= splitted[1];
-                var loop = new Loop(loopName);
-
-                var stopName = splitted[2];
-                var stop = new Stop(stopName);
-
-                var boarded = int.Parse(splitted[3]);
-
-                PassengerData.Add(new PassengerData(boarded,stop,loop,driver));
-            }
-        }
     }
 
-    public void AddNewPassengerData(PassengerData data) {
-        this.PassengerData.Add(data);
-        this.fileSaver.AppendData(data);
-    }
-
-    public void SynchronizeStops() {
-        File.Delete("stops.txt");
-        foreach(var stop in Stops) {
-            File.AppendAllText("stops.txt",stop.Name+Environment.NewLine);
-        }
-    }
-
-    public void AddStop(Stop stop) {
-        Stops.Add(stop);
-        SynchronizeStops();
-    }
-
-    public void RemoveStop(Stop stop) {
-        Stops.Remove(stop);
-        SynchronizeStops();
+    public static string AskForInput(string message) {
+        Console.Write(message);
+        return Console.ReadLine();
     }
 }
